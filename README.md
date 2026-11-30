@@ -16,7 +16,7 @@ Sem as chaves do Firebase o app funciona normalmente, só que apenas no próprio
 - **Ciclo de folha 26 → 25** — a folha do mês fecha no dia 25 e abre no dia 26 do mês seguinte (ex.: 26/10 a 25/11). A virada é automática, e há botões para navegar entre ciclos.
 - **Folha individual** — folha do **dia 1 ao dia 30** de cada funcionário, uma página A4 pronta para imprimir e assinar.
 - **Seleção de funcionários** (caixinhas, marcar todos, marcar filtrados).
-- **Lançar só sábados** — botão que preenche apenas os sábados do período escolhido (entrada 07:00, saída 11:30, sem almoço).
+- **Lançar só sábados** — botão que preenche apenas os sábados do período escolhido (entrada 07:00, saída 11:30, sem almoço). Nos sábados, os botões rápidos de saída também usam 11:30 automaticamente.
 - **Ordenação** por número de cadastro, nome (A–Z), função (A–Z) ou setor.
 - **Ocorrências**: F falta, AT atestado, FE férias, FO folga, com observação livre.
 - **Modo escuro / claro** (a impressão sai sempre em papel branco).

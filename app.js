@@ -732,8 +732,9 @@
     const c = estado.config;
     const sabado = new Date(a, m, d).getDay() === 6;   // m é 0..11 (novembro = 10)
     r.e = hora || horaPadrao();        // 07:00
-    if (sabado) { r.sa = "11:30"; r.r = ""; } else { r.sa = c.almocoPadrao; r.r = c.retornoPadrao; }
-    r.s = r.s || (sabado ? "11:30" : (c.saidaPadrao || "16:30"));   // sábado: sai para o almoço às 11:30 e encerra
+    if (sabado) { r.sa = HORARIOS_PADRAO.saAlmocoSabado; r.r = ""; } else { r.sa = c.almocoPadrao; r.r = c.retornoPadrao; }
+    r.s = r.s || (sabado ? HORARIOS_PADRAO.saSabado : (c.saidaPadrao || "16:30"));
+    if (r.sa === r.s) r.sa = "";       // sábado: saída do almoço igual à saída — não repete
     r.marca = "";
     return r;
   }
@@ -766,6 +767,27 @@
   /** registra a saída de quem foi embora em um horário fixo (16:00, 18:00…) */
   function marcarSaidaSelecionados(horaSaida) {
     const a = Number($("#ano").value), m = Number($("#mes").value), d = diaSelecionado;
+    const c = estado.config;
+    const sabado = new Date(a, m, d).getDay() === 6;
+    // No sábado a saída padrão da semana (16:30) vira a saída do sábado (11:30).
+    // Horário extra ou personalizado continua valendo.
+    const horaEfetiva = (sabado && horaSaida === (c.saidaPadrao || "16:30"))
+      ? (HORARIOS_PADRAO.saSabado || "11:30")
+      : horaSaida;
+
+    const aplicar = (r) => {
+      r.e = r.e || horaPadrao();
+      if (sabado) {
+        r.sa = "";                    // sábado: sem almoço
+        r.r = "";
+      } else {
+        r.sa = r.sa || c.almocoPadrao || "11:30";
+        r.r = r.r || c.retornoPadrao || "13:00";
+      }
+      r.s = horaEfetiva;
+      r.marca = "";
+    };
+
     const sel = idsSelecionados();
     if (!sel.size) {
       // nenhum marcado: aplica em TODOS os que já têm entrada lançada no dia
@@ -777,36 +799,22 @@
         toast("Marque quem saiu (☑) ou registre a entrada primeiro.");
         return;
       }
-      let n2 = 0;
-      const base = estado.config;
-      comEntrada.forEach((f) => {
-        const r = garantirReg(f.id, a, m, d);
-        r.e = r.e || base.horaPadrao || "07:00";
-        r.sa = r.sa || base.almocoPadrao || "11:30";
-        r.r = r.r || base.retornoPadrao || "13:00";
-        r.s = horaSaida;
-        n2++;
-      });
+      comEntrada.forEach((f) => aplicar(garantirReg(f.id, a, m, d)));
       salvar(true);
       renderDia(); renderResumo(); renderMes();
-      toast(`Saída ${horaSaida} aplicada em todos os ${n2} que já tinham entrada.`);
+      toast(`Saída ${horaEfetiva} aplicada em todos os ${comEntrada.length} que já tinham entrada.`);
       return;
     }
-    const c = estado.config;
+
     let n = 0;
     estado.funcionarios.forEach((f) => {
       if (!sel.has(f.id)) return;
-      const r = garantirReg(f.id, a, m, d);
-      r.e = horaPadrao();                 // 07:00 (automático)
-      r.sa = c.almocoPadrao;              // 11:30 (automático)
-      r.r = c.retornoPadrao;              // 13:00 (automático)
-      r.s = horaSaida;                    // único horário que muda
-      r.marca = "";
+      aplicar(garantirReg(f.id, a, m, d));
       n++;
     });
     salvar(true);
     renderDia(); renderResumo(); renderMes();
-    toast(`Saída ${horaSaida} registrada para ${n} funcionário(s).`);
+    toast(`Saída ${horaEfetiva} registrada para ${n} funcionário(s)${sabado ? " (sábado, sem almoço)" : ""}.`);
   }
 
   /** marca ocorrência (F, AT, FE, FO, FZ) nos funcionários selecionados */
