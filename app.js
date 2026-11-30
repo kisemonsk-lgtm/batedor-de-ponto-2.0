@@ -461,7 +461,7 @@
         if (data > hoje) continue;
         if (data.getDay() === 0) continue;                  // domingo = folga
         if (FERIADOS.includes(dataISO(a, m, d))) continue;  // feriado
-        const r = garantirReg(f.id, a, m, d);
+        const r = garantirReg(f.id, a, m - 1, d);           // garantirReg usa m de 0 a 11
         if (r.marca === "F" || r.marca === "FE") continue;  // respeita falta/férias já lançadas
         if (data.getDay() === 6) {          // sábado: 07:00 → 11:30 (sem almoço)
           r.e = h.e; r.sa = h.saAlmocoSabado; r.r = ""; r.s = h.saSabado;
@@ -479,6 +479,41 @@
     return total;
   }
 
+  /** lança SOMENTE os sábados do período: entrada 07:00 → saída 11:30, sem almoço */
+  function lancarSabados(deISO, ateISO, soFuncionarios) {
+    const de = deISO ? dataDeISO(deISO) : null;
+    const ate = ateISO ? dataDeISO(ateISO) : hojeZero();
+    const h = horariosLancamento();
+    const hoje = hojeZero();
+    let total = 0, nomes = 0;
+    estado.funcionarios.forEach((f) => {
+      if (soFuncionarios && soFuncionarios.size && !soFuncionarios.has(f.id)) return;
+      let inicio = de ? new Date(de) : dataDeISO(inicioDoFuncionario(f));
+      nomes++;
+      for (let data = new Date(inicio); data <= ate; data.setDate(data.getDate() + 1)) {
+        if (data.getDay() !== 6) continue;                  // só sábado
+        if (data > hoje) continue;
+        const a = data.getFullYear(), m = data.getMonth() + 1, d = data.getDate();
+        if (FERIADOS.includes(dataISO(a, m, d))) continue;  // feriado
+        const r = garantirReg(f.id, a, m - 1, d);           // garantirReg usa m de 0 a 11
+        if (r.marca === "F" || r.marca === "FE") continue;  // respeita falta/férias já lançadas
+        r.e = h.e;
+        r.sa = h.saAlmocoSabado;
+        r.r = "";                                            // sábado não tem almoço
+        r.s = h.saSabado;
+        if (r.sa === r.s) r.sa = "";                         // saída igual: não repete
+        r.marca = ""; r.extra = ""; r.fator = "";
+        total++;
+      }
+    });
+    salvar(true);
+    renderDia(); renderResumo(); renderMes();
+    toast(total
+      ? `Sábados lançados: ${total} dia(s) para ${nomes} funcionário(s).`
+      : "Nenhum sábado no período escolhido.");
+    return total;
+  }
+
   /** botão antigo: do início de cada um até hoje, em todos os meses do caminho */
   function lancarDoInicioAteHoje() {
     const hoje = hojeZero();
@@ -491,7 +526,7 @@
         const a = data.getFullYear(), m = data.getMonth() + 1, d = data.getDate();
         if (data.getDay() === 0) continue;
         if (FERIADOS.includes(dataISO(a, m, d))) continue;
-        const r = garantirReg(f.id, a, m, d);
+        const r = garantirReg(f.id, a, m - 1, d);           // garantirReg usa m de 0 a 11
         if (r.marca === "F" || r.marca === "FE") continue;
         if (data.getDay() === 6) {
           r.e = HORARIOS_PADRAO.e; r.sa = HORARIOS_PADRAO.saAlmocoSabado; r.r = ""; r.s = HORARIOS_PADRAO.saSabado;
@@ -1016,7 +1051,24 @@
     // não mexe no mês escolhido na tela: o usuário fica onde ele selecionou
   }
 
+  function executarLancarSabados() {
+    const de = dataInputISO("#lpDe");
+    const ate = dataInputISO("#lpAte");
+    if (!de) { toast("Escolha a data de início."); return; }
+    if (!ate) { toast("Escolha a data final."); return; }
+    if (dataDeISO(de) > dataDeISO(ate)) { toast("A data de início é depois da data final."); return; }
+    const sel = idsSelecionados();
+    const escopo = sel.size ? `${sel.size} selecionado(s)` : `TODOS os ${estado.funcionarios.length} funcionários`;
+    const h = horariosLancamento();
+    const msg = `Lançar SÓ OS SÁBADOS de ${de.split("-").reverse().join("/")} até ${ate.split("-").reverse().join("/")}\n` +
+      `para ${escopo}?\n\nSábado: ${h.e} → ${h.saSabado}, sem almoço.\n` +
+      `Sem feriados. Os sábados já lançados serão substituídos.`;
+    if (!confirm(msg)) return;
+    lancarSabados(de, ate, sel);
+  }
+
   if ($("#btnLancarEscolhido")) $("#btnLancarEscolhido").addEventListener("click", executarLancarPeriodo);
+  if ($("#btnLancarSabados")) $("#btnLancarSabados").addEventListener("click", executarLancarSabados);
   renderLancarPeriodo();
   $("#btnSaidaPadrao").addEventListener("click", () => marcarSaidaSelecionados(estado.config.saidaPadrao || "16:30"));
   $("#btnSaida16").addEventListener("click", () => { marcarSaidaSelecionados("16:00"); });
