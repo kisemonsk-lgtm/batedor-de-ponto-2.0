@@ -604,3 +604,17 @@ table.fi-tabela tr.linha-dom td.d-dom {
 .modo-folha { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--suave, #667); }
 .modo-folha select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--borda, #d5d8de);
   background: var(--card, #fff); color: var(--texto, #222); font-size: 12px; }
+
+/* navegação do ciclo da folha do mês (26 → 25) */
+.ciclo-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.ciclo-nav .btn { padding: 6px 10px; font-size: 12px; }
+.ciclo-label { font-size: 13px; font-weight: 700; letter-spacing: .2px; }
+.selo { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+  background: rgba(34, 197, 94, .16); color: #16a34a; }
+.selo.fechado { background: rgba(148, 163, 184, .22); color: #64748b; }
+.mes-mini { font-size: 8px; text-transform: uppercase; letter-spacing: .3px; opacity: .55; }
+@media (max-width: 640px) {
+  .ciclo-nav { gap: 6px; }
+  .ciclo-nav .btn { flex: 1 1 auto; }
+  .ciclo-label { width: 100%; order: -1; }
+}

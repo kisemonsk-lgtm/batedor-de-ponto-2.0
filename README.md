@@ -13,6 +13,7 @@ Sem as chaves do Firebase o app funciona normalmente, só que apenas no próprio
 - **Jornada de 7h por dia** (07:30–12:00 / 13:30–16:30), com seletor para 6h, 7h, 7h20 ou 8h.
 - **Horas extras** em aba própria: extra manual (`2:00`, `1,5`) ou calculada pela saída real, fator 50% ou 100%, e valor em R$ por hora.
 - **Folha do mês** — grade com todos os funcionários × dias, com total, saldo e extras.
+- **Ciclo de folha 26 → 25** — a folha do mês fecha no dia 25 e abre no dia 26 do mês seguinte (ex.: 26/10 a 25/11). A virada é automática, e há botões para navegar entre ciclos.
 - **Folha individual** — folha do **dia 1 ao dia 30** de cada funcionário, uma página A4 pronta para imprimir e assinar.
 - **Seleção de funcionários** (caixinhas, marcar todos, marcar filtrados).
 - **Ordenação** por número de cadastro, nome (A–Z), função (A–Z) ou setor.

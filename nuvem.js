@@ -242,7 +242,7 @@
     agendarSalvar,
     baixar,
     ligada: () => !!db,
-    configurada: pronto,
+    configurada: () => pronto,
     quandoFoiSalvo: () => ultimoEnviado,
     aparelhos: () => aparelhos,
     juntar,

@@ -25,6 +25,9 @@
   let estado = carregar();
   let diaSelecionado = hoje.getDate();
   let editandoId = null;
+  /* ciclo da aba "Folha do mês": fecha no dia 25 e abre no dia 26 */
+  let cicloRef = null;        // data ISO de referência dentro do ciclo exibido
+  let cicloManual = false;    // true depois que o usuário navega entre ciclos
 
   function carregar() {
     try {
@@ -656,9 +659,16 @@
   function renderTitulos() {
     const a = Number($("#ano").value), m = Number($("#mes").value);
     $("#tituloDia").textContent = `Ponto do dia — ${pad(diaSelecionado)}/${pad(m + 1)}/${a} (${SEMANA_EXT[nomeDia(a, m, diaSelecionado)]}, ${MESES[m]})`;
-    const total = diasNoMes(a, m);
-    $("#tituloMes").textContent = `Folha do mês — ${MESES[m]} / ${a}`;
-    $("#diasInfo").textContent = `Dias 1 a ${total} • ${MESES[m]}/${a}`;
+
+    const ciclo = cicloExibido();
+    const [ia, im, id] = ciclo.de.split("-");
+    const [fa, fm, fd] = ciclo.ate.split("-");
+    $("#tituloMes").textContent = `Folha do mês — ${id}/${im}/${ia} a ${fd}/${fm}/${fa}`;
+    if ($("#diasInfo")) {
+      const qtd = diasDaFolha(0, 0, ciclo).length;
+      $("#diasInfo").textContent = `${qtd} dias • ${MESES[Number(fm) - 1]} / ${fa}`;
+    }
+    pintarCiclo();
   }
 
   /* ---------------- PRESENÇA: QUEM VEIO / QUEM FALTOU ---------------- */
@@ -1054,23 +1064,29 @@
   });
 
   /* ---------------- ABA: FOLHA DO MÊS ---------------- */
+  /* A folha do mês segue o ciclo da empresa: do dia 26 ao dia 25 do mês
+     seguinte. Ex.: ciclo que fecha em 25/11/2026 = 26/10/2026 a 25/11/2026. */
   function renderMes() {
-    const a = Number($("#ano").value), m = Number($("#mes").value);
-    const total = diasNoMes(a, m);
+    const ciclo = cicloExibido();
+    const dias = diasDaFolha(0, 0, ciclo);
     const lista = funcionariosFiltrados();
     const thead = $("#tabelaMes thead"), tbody = $("#tabelaMes tbody");
+    const hojeIso = hojeISO();
 
     let cab = `<tr><th class="c-num">Nº</th><th style="text-align:left">Funcionário</th>`;
-    for (let d = 1; d <= total; d++) {
-      const wd = nomeDia(a, m, d);
-      const ehHoje = (a === hoje.getFullYear() && m === hoje.getMonth() && d === hoje.getDate());
-      cab += `<th class="${wd === 0 ? "domingo" : ""} ${ehHoje ? "hoje" : ""}" title="${pad(d)}/${pad(m + 1)}/${a}">
-        <div>${pad(d)}</div><div style="font-size:9px;opacity:.7">${SEMANA[wd]}</div></th>`;
-    }
+    dias.forEach(({ a, m, d }) => {
+      const wd = nomeDia(a, m - 1, d);
+      const iso = dataISO(a, m, d);
+      const ehHoje = iso === hojeIso;
+      const virada = (d === 26 || d === 1);
+      cab += `<th class="${wd === 0 ? "domingo" : ""} ${ehHoje ? "hoje" : ""}" title="${pad(d)}/${pad(m)}/${a}">
+        <div>${pad(d)}</div><div style="font-size:9px;opacity:.7">${SEMANA[wd]}</div>${
+          virada ? `<div class="mes-mini">${MESES_CURTO[m - 1]}</div>` : ""
+        }</th>`;
+    });
     cab += `<th>Total</th><th>Saldo</th><th>Extras</th></tr>`;
     thead.innerHTML = cab;
 
-    const carga = cargaDiariaMin();
     let linhas = "";
 
     const ordemAtual = ($("#ordem") && $("#ordem").value) || "cadastro";
@@ -1078,27 +1094,28 @@
 
     lista.forEach((f) => {
       const num = estado.funcionarios.findIndex((x) => x.id === f.id) + 1;
-      let totalMin = 0, extrasMin = 0, diasUteis = 0, celulas = "";
+      let totalMin = 0, extrasMin = 0, celulas = "";
 
       if (ordemAtual === "setor") {
         const g = grupoDe(f);
         if (g !== grupoAnterior) {
           grupoAnterior = g;
-          linhas += `<tr class="linha-grupo"><td colspan="${total + 5}">${escapar(g)}</td></tr>`;
+          linhas += `<tr class="linha-grupo"><td colspan="${dias.length + 5}">${escapar(g)}</td></tr>`;
         }
       }
 
-      for (let d = 1; d <= total; d++) {
-        const r = reg(f.id, a, m, d);
+      dias.forEach(({ a, m, d }) => {
+        const r = reg(f.id, a, m - 1, d);
         const sit = situacao(r);
-        const wd = nomeDia(a, m, d);
+        const wd = nomeDia(a, m - 1, d);
+        const iso = dataISO(a, m, d);
         const cls = ["dia-cel"];
         if (wd === 0) cls.push("domingo");
         let texto = "";
 
         if (sit === "ok" || (r && r.e && !r.marca)) {
-          const min = minutosTrabalhados(r, cargaDoDia(a, m, d));
-          const ex = minutosExtras(r, cargaDoDia(a, m, d));
+          const min = minutosTrabalhados(r, cargaDoDia(a, m - 1, d));
+          const ex = minutosExtras(r, cargaDoDia(a, m - 1, d));
           if (min !== null) { totalMin += min; extrasMin += ex; texto = paraHoras(min).replace(":00", "h") + (ex > 0 ? `<sup class="ex-sup">+${paraHoras(ex)}</sup>` : ""); }
           else texto = r.e;
           cls.push("ok");
@@ -1110,18 +1127,16 @@
         else if (sit === "FZ") { texto = "FZ"; cls.push("fz"); }
         else { texto = "·"; cls.push("vazio"); }
 
-        if (wd !== 0 && sit !== "vazio") diasUteis++;
-        celulas += `<td class="${cls.join(" ")}" data-dia="${d}" title="${pad(d)}/${pad(m + 1)} — clique para lançar">${texto}</td>`;
-      }
+        celulas += `<td class="${cls.join(" ")}" data-iso="${iso}" title="${pad(d)}/${pad(m)}/${a} — clique para lançar">${texto}</td>`;
+      });
 
-      // carga real do mês: dia útil 8h, sábado 4h30, domingos e feriados fora
+      // carga real do ciclo: dia útil 8h, sábado 4h30, domingos e feriados fora
       let cargaMes = 0;
-      for (let dd = 1; dd <= total; dd++) {
-        const wd2 = nomeDia(a, m, dd);
-        if (wd2 === 0) continue;
-        if (FERIADOS.includes(dataISO(a, m, dd))) continue;
-        cargaMes += cargaDoDia(a, m, dd);
-      }
+      dias.forEach(({ a, m, d }) => {
+        if (nomeDia(a, m - 1, d) === 0) return;
+        if (FERIADOS.includes(dataISO(a, m, d))) return;
+        cargaMes += cargaDoDia(a, m - 1, d);
+      });
       const saldo = totalMin - cargaMes;
       linhas += `<tr data-id="${f.id}">
         <td class="c-num">${num}</td>
@@ -1133,17 +1148,15 @@
       </tr>`;
     });
 
-    if (!linhas) linhas = `<tr><td colspan="${total + 5}" style="padding:28px;text-align:center;color:#6b7280">Nenhum funcionário encontrado.</td></tr>`;
+    if (!linhas) linhas = `<tr><td colspan="${dias.length + 5}" style="padding:28px;text-align:center;color:#6b7280">Nenhum funcionário encontrado.</td></tr>`;
     tbody.innerHTML = linhas;
   }
 
   $("#tabelaMes").addEventListener("click", (ev) => {
-    const cel = ev.target.closest("td[data-dia]");
+    const cel = ev.target.closest("td[data-iso]");
     if (!cel) return;
-    diaSelecionado = Number(cel.dataset.dia);
-    $("#dia").value = diaSelecionado;
+    irParaMesAno(cel.dataset.iso);
     trocarTab("dia");
-    renderDia(); renderResumo(); renderTitulos();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
@@ -1849,6 +1862,65 @@
     const ate = `${fimAno}-${String(fimMes).padStart(2, "0")}-25`;
     return { de, ate };
   }
+
+  /* ciclo exibido na aba "Folha do mês" — acompanha o dia de hoje
+     até o usuário navegar manualmente entre ciclos */
+  function cicloExibido() {
+    if (!cicloManual) cicloRef = hojeISO();
+    if (!cicloRef) cicloRef = hojeISO();
+    return cicloDePonto(cicloRef);
+  }
+
+  function moverCiclo(passo) {
+    const base = dataDeISO(cicloExibido().de);
+    base.setMonth(base.getMonth() + passo);
+    cicloRef = dataISO(base.getFullYear(), base.getMonth() + 1, 26);
+    cicloManual = true;
+    renderMes();
+    renderTitulos();
+  }
+
+  function voltarCicloAtual() {
+    cicloManual = false;
+    cicloRef = hojeISO();
+    renderMes();
+    renderTitulos();
+    toast("Ciclo atual.");
+  }
+
+  function pintarCiclo() {
+    const ciclo = cicloExibido();
+    const [ia, im, id] = ciclo.de.split("-");
+    const [fa, fm, fd] = ciclo.ate.split("-");
+    const label = $("#cicloLabel");
+    if (label) label.textContent = `${id}/${im}/${ia} → ${fd}/${fm}/${fa}`;
+    const status = $("#cicloStatus");
+    if (status) {
+      const fechado = ciclo.ate < hojeISO();
+      status.textContent = fechado ? "Fechado" : "Em andamento";
+      status.classList.toggle("fechado", fechado);
+    }
+  }
+
+  /* virada automática: se a página ficar aberta na noite do dia 25,
+     o dia 26 já abre o ciclo novo sozinho */
+  let cicloAutoAnterior = cicloDePonto(hojeISO()).de;
+  setInterval(() => {
+    const atual = cicloDePonto(hojeISO()).de;
+    if (atual !== cicloAutoAnterior) {
+      cicloAutoAnterior = atual;
+      if (!cicloManual) { renderMes(); renderTitulos(); }
+    }
+  }, 60000);
+
+  (function ligarNavCiclo() {
+    const ant = $("#btnCicloAnterior");
+    const prox = $("#btnCicloProximo");
+    const atual = $("#btnCicloHoje");
+    if (ant) ant.addEventListener("click", () => moverCiclo(-1));
+    if (prox) prox.addEventListener("click", () => moverCiclo(1));
+    if (atual) atual.addEventListener("click", voltarCicloAtual);
+  })();
 
   function renderPeriodoIndividual() {
     const de = $("#indDe"), ate = $("#indAte");
