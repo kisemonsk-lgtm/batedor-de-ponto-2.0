@@ -96,6 +96,8 @@
     maisNovo.funcionarios = maisNovo.funcionarios.filter((f) => {
       const e = exc[f.id];
       if (!e) return true;
+      // id reaproveitado por outra pessoa não conta como exclusão
+      if (e.nome && chave(e.nome) !== chave(f.nome)) return true;
       // excluído num aparelho: só volta se foi cadastrado de novo DEPOIS da exclusão
       return !!(f.recriadoEm && f.recriadoEm > (e.em || 0));
     });

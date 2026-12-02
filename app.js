@@ -94,9 +94,13 @@
     // quem foi excluído numa tela (ou em outro aparelho) não volta
     const exc = d.excluidos || {};
     if (Object.keys(exc).length) {
+      const chaveExc = (n) => String(n || "").toLowerCase().normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
       d.funcionarios = d.funcionarios.filter((f) => {
         const e = exc[f.id];
         if (!e) return true;
+        // o id pode ter sido reaproveitado por outra pessoa: só barra se for a mesma
+        if (e.nome && chaveExc(e.nome) !== chaveExc(f.nome)) return true;
         return !!(f.recriadoEm && f.recriadoEm > (e.em || 0));
       });
     }
@@ -194,8 +198,14 @@
       return { id: novoId(), nome, funcao, ativo: true, recriadoEm: Date.now() };
     });
 
-    // quem está na lista oficial não pode ser barrado por uma exclusão antiga
-    lista.forEach((f) => { if (d.excluidos) delete d.excluidos[f.id]; });
+    // exclusão antiga não vale contra quem está na lista oficial (mesmo nome)
+    if (d.excluidos) {
+      const oficiais = new Set(LISTA_INICIAL.map(([nome]) => ch(nome)));
+      Object.keys(d.excluidos).forEach((id) => {
+        const e = d.excluidos[id] || {};
+        if (e.nome && oficiais.has(ch(e.nome))) delete d.excluidos[id];
+      });
+    }
 
     // quem não está na lista oficial fica desativado no fim, sem perder nada
     const agora = Date.now();
