@@ -38,7 +38,7 @@ const FUNCIONARIOS_INICIAIS = [
   ["Reinaldo Muniz", "Servente de obras"],
   ["Rian Ramos Conceição", "Servente de obras"],
   ["Rodrigo Silva de Sousa", "Almoxarife"],
-  ["Rubemte Costa França", "Armador de ferragens"],
+  ["Rubenite Costa França", "Armador de ferragens"],
   ["Vladimir Silva dos Santos", "Servente de obras"],
   ["Wilson Vital Neto Estevão", "Carpinteiro"]
 ];

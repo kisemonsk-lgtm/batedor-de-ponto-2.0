@@ -14,7 +14,7 @@
   const SEMANA_EXT = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
   /* versão da lista oficial do funcionarios.js — é usada já no carregamento */
-  const LISTA_VERSAO = 10;
+  const LISTA_VERSAO = 11;
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -156,7 +156,7 @@
     // mesma pessoa com grafia diferente entre a lista antiga e a nova
     const APELIDOS = {
       "janio de sousa santos": "janyo de sousa santos",
-      "rubenite costa franca": "rubemte costa franca",
+      "rubemte costa franca": "rubenite costa franca",
       "lucas pereira de sosusa": "lucas pereira de sousa"
     };
     const ch = (n) => APELIDOS[chave(n)] || chave(n);
