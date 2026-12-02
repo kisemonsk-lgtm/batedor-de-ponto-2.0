@@ -618,3 +618,143 @@ table.fi-tabela tr.linha-dom td.d-dom {
   .ciclo-nav .btn { flex: 1 1 auto; }
   .ciclo-label { width: 100%; order: -1; }
 }
+
+/* =========================================================
+   MENU LATERAL (hambï¿½rguer) + BATER PONTO
+   ========================================================= */
+
+/* espaï¿½o no topo para o botï¿½o fixo nï¿½o cobrir a logo */
+.topo { padding-left: 68px; }
+
+.menu-btn {
+  position: fixed; top: 12px; left: 12px; z-index: 95;
+  width: 44px; height: 44px; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--linha-forte); border-radius: 10px;
+  background: var(--card); color: var(--texto); font: inherit;
+  box-shadow: 0 2px 10px var(--sombra);
+}
+.menu-btn:hover { border-color: var(--destaque); }
+.menu-btn span { display: block; width: 20px; height: 2px; border-radius: 2px; background: currentColor; position: relative; transition: background .15s; }
+.menu-btn span::before, .menu-btn span::after {
+  content: ""; position: absolute; left: 0; width: 20px; height: 2px; border-radius: 2px;
+  background: currentColor; transition: transform .18s, top .18s;
+}
+.menu-btn span::before { top: -6px; }
+.menu-btn span::after { top: 6px; }
+.menu-btn.aberto span { background: transparent; }
+.menu-btn.aberto span::before { top: 0; transform: rotate(45deg); }
+.menu-btn.aberto span::after { top: 0; transform: rotate(-45deg); }
+
+.menu-fundo {
+  position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .45);
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.menu-fundo.on { opacity: 1; pointer-events: auto; }
+
+.menu-lateral {
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 92;
+  width: min(320px, 86vw); overflow-y: auto;
+  display: flex; flex-direction: column;
+  background: var(--card); border-right: 1px solid var(--linha);
+  box-shadow: 4px 0 26px rgba(0, 0, 0, .22);
+  transform: translateX(-102%); transition: transform .24s ease;
+}
+.menu-lateral.on { transform: none; }
+.menu-cab {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px 14px 66px; border-bottom: 1px solid var(--linha);
+}
+.menu-cab img { height: 34px; width: auto; display: block; }
+.menu-cab strong { display: block; font-size: 14px; }
+.menu-cab span { display: block; font-size: 11px; color: var(--suave); margin-top: 2px; }
+.menu-nav { display: flex; flex-direction: column; gap: 2px; padding: 10px; }
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 12px 14px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--texto); font: inherit; font-size: 14px;
+  text-align: left; cursor: pointer;
+}
+.menu-item:hover { background: var(--hover); }
+.menu-item .mi-ico { width: 20px; text-align: center; font-size: 15px; }
+.menu-item.ativo { background: var(--hover-sel); color: var(--destaque); font-weight: 700; }
+.menu-item.destaque { background: var(--destaque); color: #fff; font-weight: 700; }
+.menu-item.destaque:hover { opacity: .9; background: var(--destaque); }
+.menu-item.destaque.ativo { box-shadow: inset 0 0 0 2px #fff; }
+body.menu-aberto { overflow: hidden; }
+
+html[data-tema="escuro"] .menu-cab img { background: #fff; padding: 3px 6px; border-radius: 6px; }
+
+/* ---------- tela Bater Ponto ---------- */
+.ponto-relogio { font-variant-numeric: tabular-nums; }
+.ponto-relogio b { color: var(--texto); font-size: 14px; }
+.ponto-topo { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.ponto-lista {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px; max-height: 34vh; overflow: auto; padding: 2px;
+}
+.ponto-pessoa-item {
+  display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer;
+  padding: 10px 12px; border-radius: 10px; font: inherit; color: var(--texto);
+  border: 1px solid var(--linha); background: var(--input-bg);
+}
+.ponto-pessoa-item:hover { border-color: var(--destaque); }
+.ponto-pessoa-item.sel { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); background: var(--sel); }
+.ponto-pessoa-item .pp-nome { font-weight: 600; font-size: 14px; }
+.ponto-pessoa-item .pp-func { font-size: 12px; color: var(--suave); }
+.ponto-vazio { grid-column: 1 / -1; color: var(--suave); font-size: 13px; padding: 8px 2px; margin: 0; }
+
+.ponto-pessoa {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  flex-wrap: wrap; margin: 12px 0; padding: 14px 16px;
+  border: 1px solid var(--destaque); border-radius: 12px; background: var(--sel);
+}
+.pp-info { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
+.pp-rot { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--suave); font-weight: 600; }
+.pp-info strong { font-size: 18px; line-height: 1.2; }
+.pp-funcao { font-size: 12.5px; color: var(--suave); }
+.pp-status { font-size: 12px; color: var(--destaque); font-weight: 600; margin-top: 2px; }
+.ponto-btn { font-size: 18px; min-height: 74px; min-width: 260px; border-radius: 12px; }
+.ponto-btn:disabled { background: var(--tab-bg); border-color: var(--linha-forte); color: var(--suave); opacity: 1; }
+
+.ponto-confirma {
+  margin: 0 0 14px; padding: 12px 16px; border-radius: 10px;
+  border: 1px solid var(--ok); color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  font-size: 15px; font-weight: 600;
+}
+.ponto-confirma.oculto { display: none; }
+.ponto-confirma.flash { animation: pontoFlash .5s ease; }
+@keyframes pontoFlash {
+  from { transform: scale(.985); box-shadow: 0 0 0 6px color-mix(in srgb, var(--ok) 22%, transparent); }
+  to { transform: none; box-shadow: none; }
+}
+
+.ponto-hoje-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
+.ponto-hoje-cab h3 { margin: 0; font-size: 14px; }
+.ponto-export { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--suave); text-transform: uppercase; letter-spacing: .4px; font-weight: 600; }
+.ponto-export input { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--linha-forte); border-radius: 8px; background: var(--input-bg); color: var(--texto); text-transform: none; letter-spacing: 0; }
+.ponto-export .btn { text-transform: none; letter-spacing: 0; }
+.tabela-wrap.ponto-wrap { max-height: 40vh; }
+
+@media (max-width: 720px) {
+  .topo { padding-left: 62px; }
+  .ponto-lista { grid-template-columns: 1fr; max-height: 40vh; }
+  .ponto-pessoa { gap: 10px; }
+  .ponto-btn { width: 100%; min-width: 0; min-height: 92px; font-size: 20px; }
+  .ponto-export { width: 100%; }
+  .ponto-export .btn { flex: 1 1 auto; }
+}
+
+@media print {
+  .topo { padding-left: 0 !important; }
+  .menu-btn, .menu-fundo, .menu-lateral, .ponto-lista, .ponto-topo,
+  .ponto-pessoa, .ponto-confirma, .ponto-hoje-cab { display: none !important; }
+}
+
+#tabelaPontoHoje .c-nome { min-width: 140px; }
+#tabelaPontoHoje .c-func { min-width: 160px; color: var(--texto); }
+
+/* na tela de ponto o botão "Limpar" fica compacto, ao lado da busca */
+.ponto-topo .campo.grow { flex: 1 1 240px; }
+.ponto-topo .campo:last-child { flex: 0 0 auto; min-width: 0; }

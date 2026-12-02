@@ -2301,17 +2301,288 @@
   }
   $("#btnCancelarEdit").addEventListener("click", cancelarEdicao);
 
+  /* ================= BATER PONTO ================= */
+  const PONTO_PASSOS = [
+    { campo: "e", tipo: "Entrada" },
+    { campo: "sa", tipo: "Saída para almoço" },
+    { campo: "r", tipo: "Volta do almoço" },
+    { campo: "s", tipo: "Saída" }
+  ];
+
+  /** data e hora atuais no fuso de Brasília (não depende do fuso do aparelho) */
+  function agoraBrasilia() {
+    const partes = {};
+    new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false
+    }).formatToParts(new Date()).forEach((p) => { partes[p.type] = p.value; });
+    const hora = (partes.hour === "24" ? "00" : partes.hour) + ":" + partes.minute;
+    return { iso: `${partes.year}-${partes.month}-${partes.day}`, hora };
+  }
+
+  let pontoEscolhido = null;
+  let pontoDiaVisto = null;
+
+  function pontoFuncionarios() {
+    return estado.funcionarios.filter((f) => f.ativo !== false);
+  }
+
+  function pontoRegistro(fid, iso) {
+    return (estado.registros[iso] && estado.registros[iso][fid]) || null;
+  }
+
+  /** primeiro horário vazio do dia: entrada → saída almoço → volta → saída */
+  function pontoProximoPasso(r) {
+    for (let i = 0; i < PONTO_PASSOS.length; i++) {
+      if (!r || !String(r[PONTO_PASSOS[i].campo] || "").trim()) return PONTO_PASSOS[i];
+    }
+    return null;
+  }
+
+  function semAcento(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function renderPontoLista() {
+    const alvo = $("#pontoLista");
+    if (!alvo) return;
+    const termos = semAcento(($("#pontoBusca") && $("#pontoBusca").value) || "").split(/\s+/).filter(Boolean);
+    const lista = pontoFuncionarios().filter((f) => {
+      if (!termos.length) return true;
+      const texto = semAcento(f.nome + " " + (f.funcao || ""));
+      return termos.every((t) => texto.includes(t));
+    });
+    // quem começa com o que foi digitado aparece primeiro
+    if (termos.length) {
+      const t0 = termos[0];
+      lista.sort((a, b) => (semAcento(a.nome).startsWith(t0) ? 0 : 1) - (semAcento(b.nome).startsWith(t0) ? 0 : 1));
+    }
+    if (!lista.length) {
+      alvo.innerHTML = '<p class="ponto-vazio">Nenhum funcionário encontrado.</p>';
+      return;
+    }
+    alvo.innerHTML = lista.map((f) => `
+      <button type="button" class="ponto-pessoa-item${pontoEscolhido === f.id ? " sel" : ""}" data-fid="${escapar(f.id)}">
+        <span class="pp-nome">${escapar(f.nome)}</span>
+        <span class="pp-func">${escapar(f.funcao || "")}</span>
+      </button>`).join("");
+  }
+
+  function renderPontoSelecionado() {
+    const caixa = $("#pontoSelecionado");
+    if (!caixa) return;
+    const f = estado.funcionarios.find((x) => x.id === pontoEscolhido);
+    if (!f) {
+      pontoEscolhido = null;
+      caixa.classList.add("oculto");
+      return;
+    }
+    const passo = pontoProximoPasso(pontoRegistro(f.id, agoraBrasilia().iso));
+    caixa.classList.remove("oculto");
+    $("#ppNome").textContent = f.nome;
+    $("#ppFuncao").textContent = f.funcao || "";
+    const btn = $("#btnBaterPonto");
+    if (passo) {
+      btn.disabled = false;
+      btn.textContent = "Bater Ponto — " + passo.tipo;
+      $("#ppStatus").textContent = "Próximo registro: " + passo.tipo;
+    } else {
+      btn.disabled = true;
+      btn.textContent = "Ponto do dia completo";
+      $("#ppStatus").textContent = "Os 4 pontos de hoje já foram registrados.";
+    }
+  }
+
+  function renderPontoHoje() {
+    const corpo = $("#tabelaPontoHoje tbody");
+    if (!corpo) return;
+    const doDia = estado.registros[agoraBrasilia().iso] || {};
+    const linhas = [];
+    Object.keys(doDia).forEach((fid) => {
+      const f = estado.funcionarios.find((x) => x.id === fid);
+      if (!f) return;
+      const r = doDia[fid] || {};
+      PONTO_PASSOS.forEach((p) => {
+        const hora = String(r[p.campo] || "").trim();
+        if (hora) linhas.push({ hora, nome: f.nome, tipo: p.tipo });
+      });
+    });
+    linhas.sort((a, b) => a.hora.localeCompare(b.hora) || a.nome.localeCompare(b.nome, "pt-BR"));
+    corpo.innerHTML = linhas.length
+      ? linhas.map((l) => `<tr><td class="c-h">${escapar(l.hora)}</td><td class="c-nome">${escapar(l.nome)}</td><td class="c-func">${escapar(l.tipo)}</td></tr>`).join("")
+      : '<tr><td colspan="3" class="ponto-vazio">Nenhum ponto registrado hoje ainda.</td></tr>';
+  }
+
+  function renderPonto() {
+    renderPontoLista();
+    renderPontoSelecionado();
+    renderPontoHoje();
+    const agora = agoraBrasilia();
+    pontoDiaVisto = agora.iso;
+    const elDia = $("#pontoDataHoje");
+    if (elDia) {
+      const d = dataDeISO(agora.iso);
+      elDia.textContent = SEMANA_EXT[d.getDay()] + ", " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+    }
+    const elHora = $("#pontoAgora");
+    if (elHora) elHora.textContent = agora.hora;
+  }
+
+  function baterPonto() {
+    const f = estado.funcionarios.find((x) => x.id === pontoEscolhido);
+    if (!f) { toast("Escolha quem vai bater o ponto."); return; }
+    const agora = agoraBrasilia();
+    const [a, m, d] = agora.iso.split("-").map(Number);
+    const r = garantirReg(f.id, a, m - 1, d);
+    const passo = pontoProximoPasso(r);
+    if (!passo) { toast(f.nome + " já bateu os 4 pontos de hoje."); return; }
+
+    r[passo.campo] = agora.hora;
+    r.at = Date.now();
+    salvar(true);
+
+    const aviso = $("#pontoConfirma");
+    if (aviso) {
+      aviso.innerHTML = "✅ <b>" + escapar(passo.tipo) + "</b> de " + escapar(f.nome) + " registrada às <b>" + agora.hora + "</b>.";
+      aviso.classList.remove("oculto");
+      aviso.classList.remove("flash");
+      void aviso.offsetWidth;
+      aviso.classList.add("flash");
+    }
+    toast(passo.tipo + " de " + f.nome + " registrada às " + agora.hora);
+    renderPontoSelecionado();
+    renderPontoHoje();
+  }
+
+  function celulaCSV(v) {
+    return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  }
+
+  function exportarPlanilhaPonto() {
+    const agora = agoraBrasilia();
+    const [ano, mes] = agora.iso.split("-").map(Number);
+    const lerData = (sel) => {
+      const v = $(sel) ? $(sel).value : "";
+      return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "";
+    };
+    const de = lerData("#pontoDe") || `${ano}-${pad(mes)}-01`;
+    const ate = lerData("#pontoAte") || `${ano}-${pad(mes)}-${pad(new Date(ano, mes, 0).getDate())}`;
+    const inicio = dataDeISO(de), fim = dataDeISO(ate);
+    if (inicio > fim) { toast("A data inicial é maior que a final."); return; }
+
+    const linhas = [];
+    for (const d = new Date(inicio); d <= fim; d.setDate(d.getDate() + 1)) {
+      const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const doDia = estado.registros[iso] || {};
+      Object.keys(doDia).forEach((fid) => {
+        const f = estado.funcionarios.find((x) => x.id === fid);
+        if (!f) return;
+        const r = doDia[fid] || {};
+        PONTO_PASSOS.forEach((p) => {
+          const hora = String(r[p.campo] || "").trim();
+          if (!hora) return;
+          linhas.push([f.nome, `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`, p.tipo, hora]);
+        });
+      });
+    }
+    if (!linhas.length) { toast("Nenhum ponto no período escolhido."); return; }
+
+    const csv = "\uFEFF" + [["Funcionário", "Data", "Tipo", "Horário"]].concat(linhas)
+      .map((l) => l.map(celulaCSV).join(";")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `pontos-CAS-${de}_a_${ate}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+    toast(linhas.length + " ponto(s) exportado(s).");
+  }
+
+  if ($("#pontoBusca")) {
+    $("#pontoBusca").addEventListener("input", renderPontoLista);
+    $("#pontoBusca").addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter") return;
+      ev.preventDefault();
+      const primeiro = $("#pontoLista .ponto-pessoa-item");
+      if (primeiro) primeiro.click();
+    });
+  }
+  $("#btnPontoLimpar").addEventListener("click", () => {
+    pontoEscolhido = null;
+    $("#pontoBusca").value = "";
+    $("#pontoConfirma").classList.add("oculto");
+    renderPonto();
+    $("#pontoBusca").focus();
+  });
+  $("#pontoLista").addEventListener("click", (ev) => {
+    const b = ev.target.closest ? ev.target.closest(".ponto-pessoa-item") : null;
+    if (!b) return;
+    pontoEscolhido = b.dataset.fid;
+    renderPontoLista();
+    renderPontoSelecionado();
+    // em tela pequena o botão pode ficar abaixo da dobra: leva até ele sem exagerar
+    const btn = $("#btnBaterPonto");
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      if (r.bottom > window.innerHeight - 8 || r.top < 0) {
+        btn.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    }
+  });
+  $("#btnBaterPonto").addEventListener("click", baterPonto);
+  $("#btnExportarPlanilha").addEventListener("click", exportarPlanilhaPonto);
+
+  /* relógio da tela + troca de dia à meia-noite */
+  setInterval(() => {
+    const agora = agoraBrasilia();
+    const el = $("#pontoAgora");
+    if (el) el.textContent = agora.hora;
+    if (pontoDiaVisto && pontoDiaVisto !== agora.iso) renderPonto();
+  }, 15000);
+
   /* ---------------- tabs ---------------- */
   function trocarTab(nome) {
     $$(".tab").forEach((t) => t.classList.toggle("ativo", t.dataset.tab === nome));
+    $$(".menu-item").forEach((b) => b.classList.toggle("ativo", b.dataset.tab === nome));
     $$(".painel").forEach((p) => p.classList.toggle("oculto", p.id !== "tab-" + nome));
     if (nome === "extra") renderExtra();
     if (nome === "mes") renderMes();
     if (nome === "dia") renderDia();
+    if (nome === "ponto") renderPonto();
     if (nome === "cadastro") renderFuncionarios();
     if (nome === "individual") renderIndividual();
   }
   $$(".tab").forEach((t) => t.addEventListener("click", () => trocarTab(t.dataset.tab)));
+
+  /* ---------------- menu lateral (hambúrguer) ---------------- */
+  const menuLateral = $("#menuLateral"), menuFundo = $("#menuFundo"), btnMenu = $("#btnMenu");
+  function abrirMenu(abrir) {
+    const on = abrir === undefined ? !menuLateral.classList.contains("on") : !!abrir;
+    menuLateral.classList.toggle("on", on);
+    menuFundo.classList.toggle("on", on);
+    btnMenu.classList.toggle("aberto", on);
+    btnMenu.setAttribute("aria-expanded", on ? "true" : "false");
+    menuLateral.setAttribute("aria-hidden", on ? "false" : "true");
+    document.body.classList.toggle("menu-aberto", on);
+  }
+  btnMenu.addEventListener("click", () => abrirMenu());
+  menuFundo.addEventListener("click", () => abrirMenu(false));
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") abrirMenu(false); });
+  $$(".menu-item").forEach((b) => b.addEventListener("click", () => {
+    trocarTab(b.dataset.tab);
+    abrirMenu(false);
+    // no celular/tablet leva direto ao conteúdo, deixando a barra de abas abaixo do botão fixo
+    if (window.innerWidth <= 1024) {
+      const abas = $(".tabs");
+      if (abas) {
+        const y = abas.getBoundingClientRect().top + window.scrollY - 58;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      }
+    }
+  }));
+  const abaInicial = $(".tab.ativo");
+  if (abaInicial) $$(".menu-item").forEach((b) => b.classList.toggle("ativo", b.dataset.tab === abaInicial.dataset.tab));
 
   /* limpar filtros pela dica de aviso */
   document.addEventListener("click", (ev) => {
@@ -2464,6 +2735,7 @@
     renderMes();
     renderExtra();
     renderIndividual();
+    renderPonto();
   }
 
   /* ---------------- ponte para a nuvem (nuvem.js) ---------------- */

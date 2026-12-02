@@ -30,6 +30,29 @@
 </head>
 <body>
 
+<!-- ================= MENU LATERAL ================= -->
+<button id="btnMenu" class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menuLateral">
+  <span></span>
+</button>
+<div id="menuFundo" class="menu-fundo"></div>
+<aside id="menuLateral" class="menu-lateral" aria-hidden="true">
+  <div class="menu-cab">
+    <img src="logo-cas.png" alt="CAS">
+    <div>
+      <strong>Batedor de Ponto</strong>
+      <span>CAS · Armazéns e Silos</span>
+    </div>
+  </div>
+  <nav class="menu-nav">
+    <button class="menu-item destaque" type="button" data-tab="ponto"><span class="mi-ico">⏱</span> Bater Ponto</button>
+    <button class="menu-item" type="button" data-tab="dia"><span class="mi-ico">📋</span> Ponto do dia</button>
+    <button class="menu-item" type="button" data-tab="mes"><span class="mi-ico">📅</span> Folha do mês</button>
+    <button class="menu-item" type="button" data-tab="individual"><span class="mi-ico">📄</span> Folha individual</button>
+    <button class="menu-item" type="button" data-tab="extra"><span class="mi-ico">⏰</span> Horas extras</button>
+    <button class="menu-item" type="button" data-tab="cadastro"><span class="mi-ico">👥</span> Funcionários</button>
+  </nav>
+</aside>
+
 <!-- ================= TOPO ================= -->
 <header class="topo">
   <div class="marca">
@@ -119,6 +142,7 @@
 
 <!-- ================= TABS ================= -->
 <nav class="tabs">
+  <button class="tab" data-tab="ponto" type="button">⏱ Bater Ponto</button>
   <button class="tab ativo" data-tab="dia" type="button">Ponto do dia</button>
   <button class="tab" data-tab="mes" type="button">Folha do mês</button>
   <button class="tab" data-tab="individual" type="button">Folha individual</button>
@@ -228,6 +252,64 @@
   <div class="acoes-fim">
     <button id="btnTudoPresente" class="btn ghost" type="button">Preencher entrada agora p/ selecionados</button>
     <button id="btnLimparDia" class="btn ghost danger" type="button">Limpar registros do dia</button>
+  </div>
+</main>
+
+<!-- ================= ABA: BATER PONTO ================= -->
+<main id="tab-ponto" class="painel oculto">
+  <div class="painel-cab">
+    <h2>Bater Ponto</h2>
+    <div class="legenda">
+      <span id="pontoDataHoje">—</span>
+      <span>Escolha a pessoa e toque no botão. O sistema decide sozinho o tipo.</span>
+      <span class="ponto-relogio">agora <b id="pontoAgora">--:--</b></span>
+    </div>
+  </div>
+
+  <div class="ponto-topo">
+    <div class="campo grow">
+      <label for="pontoBusca">Quem vai bater o ponto?</label>
+      <input id="pontoBusca" type="search" placeholder="Digite o nome…" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="campo">
+      <label>&nbsp;</label>
+      <button id="btnPontoLimpar" class="btn ghost" type="button">Limpar</button>
+    </div>
+  </div>
+
+  <div id="pontoLista" class="ponto-lista"></div>
+
+  <div id="pontoSelecionado" class="ponto-pessoa oculto">
+    <div class="pp-info">
+      <span class="pp-rot">Selecionado</span>
+      <strong id="ppNome">—</strong>
+      <span id="ppFuncao" class="pp-funcao">—</span>
+      <span id="ppStatus" class="pp-status">—</span>
+    </div>
+    <button id="btnBaterPonto" class="btn ponto-btn" type="button">Bater Ponto</button>
+  </div>
+
+  <div id="pontoConfirma" class="ponto-confirma oculto" role="status" aria-live="polite"></div>
+
+  <div class="ponto-hoje-cab">
+    <h3>Pontos de hoje</h3>
+    <div class="ponto-export">
+      <label for="pontoDe">De</label><input id="pontoDe" type="date" title="Vazio = começo do mês atual">
+      <label for="pontoAte">Até</label><input id="pontoAte" type="date" title="Vazio = mês atual inteiro">
+      <button id="btnExportarPlanilha" class="btn ghost" type="button">⬇ Exportar planilha</button>
+    </div>
+  </div>
+  <div class="tabela-wrap ponto-wrap">
+    <table class="grade" id="tabelaPontoHoje">
+      <thead>
+        <tr>
+          <th class="c-h">Horário</th>
+          <th class="c-nome">Funcionário</th>
+          <th class="c-func">Tipo</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
   </div>
 </main>
 
