@@ -41,7 +41,7 @@ Sem as chaves do Firebase o app funciona normalmente, só que apenas no próprio
 | `firebase-config.js` | **suas chaves** do Firebase (é o único arquivo que você edita) |
 | `nuvem.js` | sincronização com o Firestore (salvar, baixar, tempo real) |
 | `firestore.rules` | regras de segurança para colar no console do Firebase |
-| `funcionarios.js` | Lista inicial dos 38 funcionários (nome e função) |
+| `funcionarios.js` | Lista oficial dos 39 funcionários (nome e cargo) |
 | `logo-cas.png` | Logo da empresa |
 
 ## Usar no tablet ou celular

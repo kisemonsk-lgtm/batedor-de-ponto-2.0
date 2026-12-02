@@ -14,7 +14,7 @@
   const SEMANA_EXT = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
   /* versão da lista oficial do funcionarios.js — é usada já no carregamento */
-  const LISTA_VERSAO = 9;
+  const LISTA_VERSAO = 10;
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -35,9 +35,8 @@
       if (bruto) {
         const dados = JSON.parse(bruto);
         if (dados && Array.isArray(dados.funcionarios) && dados.funcionarios.length) {
-          // NÃO chama sincronizarListaInicial aqui: quem foi excluído não pode voltar
-          dados.listaVersao = LISTA_VERSAO;
           const pronto = normalizar(dados);
+          atualizarListaOficial(pronto);     // nomes e cargos da lista oficial (mantém ids/histórico)
           if (pronto.registrosImportados !== 1) {
             importarRegistrosOficiais(pronto);
             pronto.registrosImportados = 1;   // roda uma única vez por aparelho
@@ -49,7 +48,9 @@
       const reserva = lerBackupFuncionarios();
       if (reserva) {
         console.warn("Restaurando lista de funcionários do backup automático");
-        return normalizar({ funcionarios: reserva, registros: {}, config: {} });
+        const doBackup = normalizar({ funcionarios: reserva, registros: {}, config: {} });
+        atualizarListaOficial(doBackup);
+        return doBackup;
       }
     } catch (e) { console.warn("Falha ao ler dados salvos", e); }
     const novo = normalizar({
@@ -62,6 +63,7 @@
     // primeira abertura (ou dados perdidos): traz os lançamentos oficiais já conhecidos
     importarRegistrosOficiais(novo);
     novo.registrosImportados = 1;
+    novo.listaVersao = LISTA_VERSAO;
     return novo;
   }
 
@@ -138,6 +140,65 @@
       });
     });
     if (n) console.info(n + " lançamento(s) importado(s) de outubro");
+    return d;
+  }
+
+  /* ---- lista oficial de funcionários (nomes e cargos) ----
+     Roda uma vez por aparelho quando LISTA_VERSAO muda:
+     - quem já existe é casado pelo nome e mantém o id (histórico e lançamentos)
+     - nome e cargo passam a ser os da lista oficial
+     - quem entrou na lista é acrescentado no fim
+     - quem saiu é desativado (nada é apagado) */
+  function atualizarListaOficial(d) {
+    if (!d || d.listaVersao === LISTA_VERSAO) return d;
+    const chave = (n) => String(n || "").toLowerCase().normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+    // mesma pessoa com grafia diferente entre a lista antiga e a nova
+    const APELIDOS = {
+      "janio de sousa santos": "janyo de sousa santos",
+      "rubenite costa franca": "rubemte costa franca",
+      "lucas pereira de sosusa": "lucas pereira de sousa"
+    };
+    const ch = (n) => APELIDOS[chave(n)] || chave(n);
+
+    const antigos = (d.funcionarios || []).slice();
+    const porChave = new Map();
+    antigos.forEach((f) => {
+      const k = ch(f.nome);
+      if (!porChave.has(k)) porChave.set(k, f);
+    });
+
+    const usados = new Set();
+    let proximo = 1;
+    const novoId = () => {
+      while (antigos.some((x) => x.id === "f" + proximo) || usados.has("f" + proximo)) proximo++;
+      const id = "f" + proximo;
+      usados.add(id);
+      return id;
+    };
+
+    const lista = FUNCIONARIOS_INICIAIS.map(([nome, funcao]) => {
+      const achado = porChave.get(ch(nome));
+      if (achado && !usados.has(achado.id)) {
+        usados.add(achado.id);
+        achado.nome = nome;
+        achado.funcao = funcao;
+        achado.ativo = true;
+        return achado;
+      }
+      return { id: novoId(), nome, funcao, ativo: true };
+    });
+
+    // quem não está na lista oficial fica desativado no fim, sem perder nada
+    const agora = Date.now();
+    antigos.forEach((f) => {
+      if (usados.has(f.id)) return;
+      if (f.ativo !== false) { f.ativo = false; f.desativadoEm = agora; }
+      lista.push(f);
+    });
+
+    d.funcionarios = lista;
+    d.listaVersao = LISTA_VERSAO;
     return d;
   }
 
@@ -2777,7 +2838,7 @@
         // guarda os filtros/busca e a aba aberta para não pular a tela
         const aba = ($(".tab.ativo") && $(".tab.ativo").dataset.tab) || "dia";
         estado = normalizar(dados);
-        estado.listaVersao = LISTA_VERSAO;     // não re-sincroniza a lista do arquivo
+        atualizarListaOficial(estado);         // nuvem antiga: sobe para a lista oficial
         estado.registrosImportados = 1;
         salvarLocal();
         desenharTudo();
