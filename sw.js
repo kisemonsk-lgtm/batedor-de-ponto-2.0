@@ -1,5 +1,5 @@
 /* Cache do app para funcionar no tablet/celular mesmo sem internet */
-const CACHE = "cas-ponto-v61";
+const CACHE = "cas-ponto-v62";
 const ARQUIVOS = [
   "./",
   "./index.html",

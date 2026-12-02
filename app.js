@@ -2340,6 +2340,14 @@
     return null;
   }
 
+  /** hora que o passo grava: almoço e volta são fixos; entrada e saída são a hora do toque */
+  function horaDoPasso(passo, horaAgora) {
+    if (!passo) return "";
+    if (passo.campo === "sa") return estado.config.almocoPadrao || "11:30";
+    if (passo.campo === "r") return estado.config.retornoPadrao || "13:00";
+    return horaAgora || "";
+  }
+
   function semAcento(s) {
     return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
@@ -2384,9 +2392,10 @@
     $("#ppFuncao").textContent = f.funcao || "";
     const btn = $("#btnBaterPonto");
     if (passo) {
+      const hora = horaDoPasso(passo);
       btn.disabled = false;
-      btn.textContent = "Bater Ponto — " + passo.tipo;
-      $("#ppStatus").textContent = "Próximo registro: " + passo.tipo;
+      btn.textContent = "Bater Ponto — " + passo.tipo + (hora ? " (" + hora + ")" : "");
+      $("#ppStatus").textContent = "Próximo registro: " + passo.tipo + (hora ? " às " + hora : " (hora do toque)");
     } else {
       btn.disabled = true;
       btn.textContent = "Ponto do dia completo";
@@ -2427,6 +2436,9 @@
     }
     const elHora = $("#pontoAgora");
     if (elHora) elHora.textContent = agora.hora;
+    const elAlmoco = $("#pontoAlmoco"), elRetorno = $("#pontoRetorno");
+    if (elAlmoco) elAlmoco.value = estado.config.almocoPadrao || "11:30";
+    if (elRetorno) elRetorno.value = estado.config.retornoPadrao || "13:00";
   }
 
   function baterPonto() {
@@ -2438,19 +2450,20 @@
     const passo = pontoProximoPasso(r);
     if (!passo) { toast(f.nome + " já bateu os 4 pontos de hoje."); return; }
 
-    r[passo.campo] = agora.hora;
+    const horaReg = horaDoPasso(passo, agora.hora);
+    r[passo.campo] = horaReg;
     r.at = Date.now();
     salvar(true);
 
     const aviso = $("#pontoConfirma");
     if (aviso) {
-      aviso.innerHTML = "✅ <b>" + escapar(passo.tipo) + "</b> de " + escapar(f.nome) + " registrada às <b>" + agora.hora + "</b>.";
+      aviso.innerHTML = "✅ <b>" + escapar(passo.tipo) + "</b> de " + escapar(f.nome) + " registrada às <b>" + horaReg + "</b>.";
       aviso.classList.remove("oculto");
       aviso.classList.remove("flash");
       void aviso.offsetWidth;
       aviso.classList.add("flash");
     }
-    toast(passo.tipo + " de " + f.nome + " registrada às " + agora.hora);
+    toast(passo.tipo + " de " + f.nome + " registrada às " + horaReg);
     renderPontoSelecionado();
     renderPontoHoje();
   }
@@ -2532,6 +2545,19 @@
   });
   $("#btnBaterPonto").addEventListener("click", baterPonto);
   $("#btnExportarPlanilha").addEventListener("click", exportarPlanilhaPonto);
+
+  /* horário fixo do almoço (o mesmo usado no resto do site) */
+  function salvarHorarioAlmoco() {
+    const saida = $("#pontoAlmoco").value, volta = $("#pontoRetorno").value;
+    if (/^\d{1,2}:\d{2}$/.test(saida)) estado.config.almocoPadrao = saida;
+    if (/^\d{1,2}:\d{2}$/.test(volta)) estado.config.retornoPadrao = volta;
+    salvar(true);
+    if ($("#cfgRetorno")) $("#cfgRetorno").value = estado.config.retornoPadrao;
+    renderPontoSelecionado();
+    toast("Almoço: saída " + estado.config.almocoPadrao + " · volta " + estado.config.retornoPadrao);
+  }
+  if ($("#pontoAlmoco")) $("#pontoAlmoco").addEventListener("change", salvarHorarioAlmoco);
+  if ($("#pontoRetorno")) $("#pontoRetorno").addEventListener("change", salvarHorarioAlmoco);
 
   /* relógio da tela + troca de dia à meia-noite */
   setInterval(() => {

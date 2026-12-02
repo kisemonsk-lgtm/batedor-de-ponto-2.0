@@ -9,7 +9,7 @@ Sem as chaves do Firebase o app funciona normalmente, só que apenas no próprio
 
 ## Recursos
 
-- **Bater Ponto** — o funcionário se acha pela busca (funciona sem acento: "jose" acha "José"), toca no nome e aperta **um** botão. O sistema decide sozinho: 1º toque entrada, 2º saída para almoço, 3º volta, 4º saída, com a hora do toque no fuso de Brasília. Mostra a confirmação, a lista dos pontos do dia e exporta em planilha (CSV) por período.
+- **Bater Ponto** — o funcionário se acha pela busca (funciona sem acento: "jose" acha "José"), toca no nome e aperta **um** botão. O sistema decide sozinho: 1º toque entrada, 2º saída para almoço, 3º volta, 4º saída. Entrada e saída gravam a hora do toque (fuso de Brasília); almoço (11:30) e volta (13:00) gravam o horário fixo, que pode ser trocado na própria tela. Mostra a confirmação, a lista dos pontos do dia e exporta em planilha (CSV) por período.
 - **Menu lateral** — botão de três tracinhos fixo no canto superior esquerdo, em qualquer tela, com atalho para todas as abas.
 - **Ponto do dia** — entrada, saída para almoço, retorno e saída de cada funcionário, com cálculo automático das horas.
 - **Jornada de 7h por dia** (07:30–12:00 / 13:30–16:30), com seletor para 6h, 7h, 7h20 ou 8h.
