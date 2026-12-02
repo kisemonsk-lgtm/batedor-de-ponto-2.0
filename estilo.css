@@ -758,3 +758,8 @@ html[data-tema="escuro"] .menu-cab img { background: #fff; padding: 3px 6px; bor
 /* na tela de ponto o botão "Limpar" fica compacto, ao lado da busca */
 .ponto-topo .campo.grow { flex: 1 1 240px; }
 .ponto-topo .campo:last-child { flex: 0 0 auto; min-width: 0; }
+
+/* em tablet, deixa as 6 abas caberem numa linha só */
+@media (min-width: 721px) and (max-width: 1024px) {
+  .tab { padding: 10px 12px; font-size: 13px; }
+}
