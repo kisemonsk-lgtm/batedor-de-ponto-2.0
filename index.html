@@ -499,16 +499,24 @@
 
 <footer class="rodape">
   <span>CAS Construtora de Armazéns e Silos — sistema interno de controle de ponto</span>
-  <span>Dados salvos neste navegador (localStorage)</span>
+  <span>Dados salvos neste navegador (localStorage) · <b id="versaoApp" class="versao-app">v65</b></span>
 </footer>
 
 <div id="toast" class="toast"></div>
 
 <script>
-  /* service worker: permite abrir no tablet mesmo sem internet */
+  /* service worker: abre no tablet/celular mesmo sem internet.
+     updateViaCache "none" + recarga quando troca a versão: a atualização chega na hora. */
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    let tinhaSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!tinhaSW) { tinhaSW = true; return; }
+      location.reload();
+    });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+        .then((reg) => reg.update())
+        .catch(() => {});
     });
   }
 </script>

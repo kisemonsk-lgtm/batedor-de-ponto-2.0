@@ -1,5 +1,7 @@
-/* Cache do app para funcionar no tablet/celular mesmo sem internet */
-const CACHE = "cas-ponto-v64";
+/* Cache do app para funcionar no tablet/celular mesmo sem internet.
+   Estratégia: REDE PRIMEIRO — com internet, o arquivo novo sempre chega;
+   o cache é a reserva para quando estiver offline. */
+const CACHE = "cas-ponto-v65";
 const ARQUIVOS = [
   "./",
   "./index.html",
@@ -32,14 +34,20 @@ self.addEventListener("activate", (ev) => {
 
 self.addEventListener("fetch", (ev) => {
   if (ev.request.method !== "GET") return;
-  ev.respondWith(
-    caches.match(ev.request).then((resp) => {
-      if (resp) return resp;
-      return fetch(ev.request).then((r) => {
-        const copia = r.clone();
+  const url = new URL(ev.request.url);
+  if (url.origin !== self.location.origin) return;   // Firebase/CDN: o navegador resolve direto
+
+  ev.respondWith((async () => {
+    try {
+      const resp = await fetch(ev.request);
+      if (resp && resp.ok) {
+        const copia = resp.clone();
         caches.open(CACHE).then((c) => c.put(ev.request, copia)).catch(() => {});
-        return r;
-      }).catch(() => caches.match("./index.html"));
-    })
-  );
+      }
+      return resp;
+    } catch (e) {
+      const cache = await caches.open(CACHE);
+      return (await cache.match(ev.request)) || (await cache.match("./index.html")) || Response.error();
+    }
+  })());
 });

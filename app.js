@@ -15,6 +15,9 @@
 
   /* versão da lista oficial do funcionarios.js — é usada já no carregamento */
   const LISTA_VERSAO = 11;
+  /* se o funcionarios.js não carregar, o app não quebra: segue com a lista já salva */
+  const LISTA_INICIAL = (typeof FUNCIONARIOS_INICIAIS !== "undefined" && Array.isArray(FUNCIONARIOS_INICIAIS))
+    ? FUNCIONARIOS_INICIAIS : [];
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -54,7 +57,7 @@
       }
     } catch (e) { console.warn("Falha ao ler dados salvos", e); }
     const novo = normalizar({
-      funcionarios: FUNCIONARIOS_INICIAIS.map(([nome, funcao], i) => ({
+      funcionarios: LISTA_INICIAL.map(([nome, funcao], i) => ({
         id: "f" + (i + 1), nome, funcao, ativo: true
       })),
       registros: {},
@@ -177,7 +180,7 @@
       return id;
     };
 
-    const lista = FUNCIONARIOS_INICIAIS.map(([nome, funcao]) => {
+    const lista = LISTA_INICIAL.map(([nome, funcao]) => {
       const achado = porChave.get(ch(nome));
       if (achado && !usados.has(achado.id)) {
         usados.add(achado.id);
@@ -205,7 +208,7 @@
   function sincronizarListaInicial(d) {
     if (!d || d.listaVersao === LISTA_VERSAO) return d;
     const chave = (n) => String(n || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
-    const oficiais = FUNCIONARIOS_INICIAIS.map(([nome, funcao]) => ({ nome, funcao, ch: chave(nome) }));
+    const oficiais = LISTA_INICIAL.map(([nome, funcao]) => ({ nome, funcao, ch: chave(nome) }));
     const porChave = new Map(oficiais.map((o) => [o.ch, o]));
     const antigos = d.funcionarios.slice();
     const usados = new Set(antigos.map((f) => f.id));
@@ -1548,7 +1551,7 @@
 
   $("#btnIndPDF").addEventListener("click", gerarPDFFolha);
   window.__folha = { folhaHTML: folhaHTML, CSS_FOLHA: CSS_FOLHA, totaisPeriodo: totaisPeriodo,
-    funcionarios: FUNCIONARIOS_INICIAIS,
+    funcionarios: LISTA_INICIAL,
     setRegistros: function (r) { Object.assign(estado.registros, r); },
     setConfig: function (c) { estado.config = Object.assign(estado.config || {}, c); },
     regT: function (fid) { return JSON.stringify(reg(fid, 2026, 9, 26)); },
