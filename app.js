@@ -14,7 +14,7 @@
   const SEMANA_EXT = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
   /* versão da lista oficial do funcionarios.js — é usada já no carregamento */
-  const LISTA_VERSAO = 11;
+  const LISTA_VERSAO = 12;
   /* se o funcionarios.js não carregar, o app não quebra: segue com a lista já salva */
   const LISTA_INICIAL = (typeof FUNCIONARIOS_INICIAIS !== "undefined" && Array.isArray(FUNCIONARIOS_INICIAIS))
     ? FUNCIONARIOS_INICIAIS : [];
@@ -165,6 +165,7 @@
     const ch = (n) => APELIDOS[chave(n)] || chave(n);
 
     const antigos = (d.funcionarios || []).slice();
+    const excluidos = d.excluidos || {};
     const porChave = new Map();
     antigos.forEach((f) => {
       const k = ch(f.nome);
@@ -174,7 +175,8 @@
     const usados = new Set();
     let proximo = 1;
     const novoId = () => {
-      while (antigos.some((x) => x.id === "f" + proximo) || usados.has("f" + proximo)) proximo++;
+      // nunca reusa o id de quem já foi excluído: senão o "excluídos" apaga de novo
+      while (antigos.some((x) => x.id === "f" + proximo) || usados.has("f" + proximo) || excluidos["f" + proximo]) proximo++;
       const id = "f" + proximo;
       usados.add(id);
       return id;
@@ -189,8 +191,11 @@
         achado.ativo = true;
         return achado;
       }
-      return { id: novoId(), nome, funcao, ativo: true };
+      return { id: novoId(), nome, funcao, ativo: true, recriadoEm: Date.now() };
     });
+
+    // quem está na lista oficial não pode ser barrado por uma exclusão antiga
+    lista.forEach((f) => { if (d.excluidos) delete d.excluidos[f.id]; });
 
     // quem não está na lista oficial fica desativado no fim, sem perder nada
     const agora = Date.now();

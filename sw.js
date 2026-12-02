@@ -1,7 +1,7 @@
 /* Cache do app para funcionar no tablet/celular mesmo sem internet.
    Estratégia: REDE PRIMEIRO — com internet, o arquivo novo sempre chega;
    o cache é a reserva para quando estiver offline. */
-const CACHE = "cas-ponto-v65";
+const CACHE = "cas-ponto-v66";
 const ARQUIVOS = [
   "./",
   "./index.html",
